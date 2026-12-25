@@ -19,7 +19,8 @@ Follow these rules to keep the backend simple, secure, and aligned with the appr
 - Do **not** use Mongoose, Prisma, or PostgreSQL.
 - Do **not** add Zod or additional validation libraries for now.
 - Do **not** build the entire application at once.
-- Do **not** add MVP-excluded features (seller earnings/commission, admin commission, wallet/payouts, Stripe Connect, automated payouts).
+- Do **not** add MVP-excluded features (admin commission management, wallet/payouts, Stripe Connect, automated payouts, email verification, separate seller-store collection, product `draft` status).
+- Seller total sales and earnings reporting is in scope with a fixed 10% PixelMart platform fee on paid sales (display-only; no payouts).
 
 ## 3. Coding Conventions
 - Use **TypeScript** with simple, explicit types/interfaces.
@@ -46,14 +47,32 @@ Follow these rules to keep the backend simple, secure, and aligned with the appr
   - `src/types/` (shared types)
 - Do not create empty folders or unused layers.
 
+### Product and category rules
+- Categories are Admin-only (create/rename/delete); each product has one primary category selected from existing categories.
+- Product statuses are `pending`, `approved`, `rejected` (no `draft`); creating a product submits it directly as `pending`. Only Admin approves/rejects submissions and provides rejection reasons.
+- Only `approved` products are publicly discoverable; rejected products can be edited and resubmitted; edits to approved products go live immediately without re-review.
+- Verify seller ownership (`product.sellerId`) on the backend for every seller product mutation; never trust client-only checks.
+- Required non-empty title/description; optional searchable tags (Admin can moderate); optional discount price must be lower than regular price; no discount scheduling/expiry.
+- Products have one required thumbnail, optional multiple public preview images, and multiple private downloadable files; authorize downloads by purchase + paid status.
+- Do not add demo videos, live demo links, or product deletion/download-after-deletion behavior until the deferred decisions are approved.
+
 ## 5. Auth & Authorization Rules
 - Use Better Auth session-based authentication.
 - Before any protected operation, validate the session through Better Auth in Express middleware (`requireSession`).
 - Attach authenticated user context to the request after session validation.
-- Enforce role-based access with `requireRole` (`customer`, `seller`, `admin`).
-- Enforce resource ownership where needed (seller owns product/order access; customer owns purchases/downloads/reviews).
-- Require approved seller status for seller product/sales actions.
+- Enforce role-based access with `requireRole` (`buyer`, `seller`, `admin`).
+- Enforce resource ownership where needed (seller owns product/order access; buyer owns purchases/downloads/reviews).
+- Require `seller` role (granted only via Admin-approved seller application) for seller product/sales actions.
 - Never trust client-provided role/ownership claims.
+
+### Registration & user management rules
+- Roles are strictly `buyer`, `seller`, `admin`; new registrations always get `buyer`. Never accept role from client registration input.
+- Validate registration on the backend: required `name`, valid unique `email`, `password` min 6 chars with at least one uppercase and one lowercase letter; return clear user-friendly errors (including duplicate email). Let Better Auth handle password hashing.
+- Email verification is **not** implemented; registration signs the user in immediately. `user.role` (Admin-approved, default `buyer`) and `user.status` (`active` | `suspended`) are additional fields on Better Auth's `user` document.
+- Profile photo is optional via imgbb: keep imgbb API credentials server-side in env/config, upload through a server endpoint, store only the resulting URL in `user.image`.
+- Seller application ("Become a Seller") requires `storeName`, `storeDescription`, `contactInfo`; store name must be unique among approved seller applications (enforce on the backend). Store info lives in `sellerApplications`, separate from the user's personal profile; no separate seller-store collection.
+- Submitted applications always start `pending` and never grant Seller permissions; statuses are `pending` | `approved` | `rejected` (status is not a role). Only Admin can approve/reject; approval updates `user.role` from `buyer` to `seller`, while rejection retains `buyer`.
+- All role changes and seller approvals must be protected by session + Admin authorization on the server.
 
 ## 6. Database Rules
 - Use MongoDB Atlas + native MongoDB driver only.
@@ -61,7 +80,8 @@ Follow these rules to keep the backend simple, secure, and aligned with the appr
 - Access collections through typed helpers (`src/db/collections.ts`).
 - Keep queries explicit and easy to read.
 - Validate and convert IDs (`ObjectId`) at boundaries.
-- Use purchase snapshots (`priceSnapshot`, product title snapshot) in order items.
+- Use purchase snapshots (`priceSnapshot`, product title snapshot, `platformFeeSnapshot`, `sellerEarningsSnapshot`) in order items.
+- Fixed 10% PixelMart platform fee: `platformFeeSnapshot = Math.round(priceSnapshot * 0.10)`, `sellerEarningsSnapshot = priceSnapshot - platformFeeSnapshot`; seller total sales/earnings are computed from paid orders only.
 - Add indexes when implementing related features (do not pre-create unused infrastructure).
 
 ## 7. Payments & File Security Rules
@@ -69,7 +89,7 @@ Follow these rules to keep the backend simple, secure, and aligned with the appr
 - Create pending order/payment records before or alongside checkout session creation as appropriate.
 - Verify Stripe webhook signatures.
 - Make webhook handling idempotent (safe on repeated events).
-- Update order/payment status based on verified Stripe events.
+- Update order/payment status based on verified Stripe events; compute 10% fee and seller earnings snapshots on paid confirmation.
 - Keep Stripe-specific code isolated in `modules/payments/` and `config/stripe.ts`.
 
 ### Files (Multer + private storage)
