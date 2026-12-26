@@ -37,6 +37,26 @@ The server is the source of truth for business rules, data, authorization, payme
 ## 4. Folder Organization (modular)
 The backend uses a **modular, feature-oriented** structure. Each module contains only the files it needs. No empty folders and no unnecessary layers.
 
+### Current implemented structure (foundation)
+```text
+pixelmart-server/
+  ARCHITECTURE.md
+  AGENTS.md
+  package.json
+  tsconfig.json
+  tsconfig.build.json
+  src/
+    app.ts                      # Express app setup (middlewares, route mounting)
+    server.ts                   # server startup / port listening
+    config/
+      env.ts                    # environment variable loading/reading
+    routes/
+      index.ts                  # central route registration (/ and /api/v1 mount point)
+```
+
+### Target structure (as features are implemented)
+Directories/files below are created only when the related feature is implemented.
+
 ```text
 pixelmart-server/
   ARCHITECTURE.md
@@ -88,6 +108,9 @@ pixelmart-server/
         admin.routes.ts
         admin.controller.ts
 
+    routes/
+      index.ts                  # central API route registration (mounts module routers)
+
     middlewares/
       requireSession.ts         # validates Better Auth session, attaches user/session
       requireRole.ts            # role-based authorization helpers
@@ -113,7 +136,9 @@ pixelmart-server/
 - `modules/` is the primary backend organization.
 - A module may contain only `routes` + `controller` at first; add `service`/helper files only when logic is reused or becomes complex (e.g., payments).
 - Shared infrastructure goes in `config/`, `db/`, `middlewares/`, and `lib/`.
+- `routes/index.ts` is the central place to mount feature routers (including the `/api/v1` base path).
 - No repository/ORM abstraction layers.
+- Do not create empty folders or placeholder files before they are needed.
 
 ## 5. Database Strategy (MongoDB Atlas + Native Driver)
 - Use **MongoDB Atlas** with the official **native MongoDB driver**.

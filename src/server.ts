@@ -1,9 +1,6 @@
-import express, { type Express, type Request, type Response } from 'express';
+import { app } from "./app.ts";
+import { env } from "./config/env.ts";
 
-const app: Express = express();
-
-app.get('/', (req: Request, res: Response) => {
-  res.send('Welcome to the Pixelmart');
+app.listen(env.port, () => {
+  console.log(`PixelMart server listening on port ${env.port}`);
 });
-
-app.listen(5000);
