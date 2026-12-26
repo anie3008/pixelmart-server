@@ -30,6 +30,16 @@ export async function connectDatabase(): Promise<Db> {
   return db;
 }
 
+export function getMongoClient(): MongoClient {
+  if (!client) {
+    throw new Error(
+      "Database is not connected. Call connectDatabase() before using getMongoClient().",
+    );
+  }
+
+  return client;
+}
+
 export function getDb(): Db {
   if (!db) {
     throw new Error(

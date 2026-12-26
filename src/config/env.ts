@@ -5,4 +5,8 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   mongodbUri: process.env.MONGODB_URI || "",
   mongodbDatabase: process.env.MONGODB_DATABASE || "",
+  betterAuthSecret: process.env.BETTER_AUTH_SECRET || "",
+  betterAuthUrl: process.env.BETTER_AUTH_URL || "",
+  googleClientId: process.env.GOOGLE_CLIENT_ID || "",
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
 };

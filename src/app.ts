@@ -1,7 +1,12 @@
 import express, { type Express } from "express";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./config/auth.ts";
 import { routes } from "./routes/index.ts";
 
 export const app: Express = express();
+
+// Better Auth needs the raw Node request before express.json() consumes the body.
+app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.use(express.json());
 app.use(routes);
