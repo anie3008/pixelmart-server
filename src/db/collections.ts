@@ -3,10 +3,14 @@ import { getDb } from "./mongo.ts";
 import type { SellerApplicationDocument } from "../modules/sellers/sellers.types.ts";
 import type { CategoryDocument } from "../modules/categories/categories.types.ts";
 import type { ProductDocument } from "../modules/products/products.types.ts";
+import type { CartDocument } from "../modules/cart/cart.types.ts";
+import type { OrderDocument, OrderItemDocument } from "../modules/orders/orders.types.ts";
 
 let sellerApplicationIndexesEnsured = false;
 let categoryIndexesEnsured = false;
 let productIndexesEnsured = false;
+let cartIndexesEnsured = false;
+let orderIndexesEnsured = false;
 
 export function sellerApplicationsCollection(): Collection<SellerApplicationDocument> {
   return getDb().collection<SellerApplicationDocument>("sellerApplications");
@@ -18,6 +22,18 @@ export function categoriesCollection(): Collection<CategoryDocument> {
 
 export function productsCollection(): Collection<ProductDocument> {
   return getDb().collection<ProductDocument>("products");
+}
+
+export function cartsCollection(): Collection<CartDocument> {
+  return getDb().collection<CartDocument>("carts");
+}
+
+export function ordersCollection(): Collection<OrderDocument> {
+  return getDb().collection<OrderDocument>("orders");
+}
+
+export function orderItemsCollection(): Collection<OrderItemDocument> {
+  return getDb().collection<OrderItemDocument>("orderItems");
 }
 
 export async function ensureSellerApplicationIndexes(): Promise<void> {
@@ -70,4 +86,35 @@ export async function ensureProductIndexes(): Promise<void> {
   );
 
   productIndexesEnsured = true;
+}
+
+export async function ensureCartIndexes(): Promise<void> {
+  if (cartIndexesEnsured) {
+    return;
+  }
+
+  const collection = cartsCollection();
+  await collection.createIndex({ buyerId: 1 }, { unique: true });
+  await collection.createIndex({ "items.productId": 1 });
+
+  cartIndexesEnsured = true;
+}
+
+export async function ensureOrderIndexes(): Promise<void> {
+  if (orderIndexesEnsured) {
+    return;
+  }
+
+  const orders = ordersCollection();
+  const orderItems = orderItemsCollection();
+
+  await orders.createIndex({ buyerId: 1, createdAt: -1 });
+  await orders.createIndex({ status: 1, createdAt: -1 });
+  await orders.createIndex({ stripeSessionId: 1 });
+
+  await orderItems.createIndex({ orderId: 1 });
+  await orderItems.createIndex({ productId: 1 });
+  await orderItems.createIndex({ sellerId: 1, createdAt: -1 });
+
+  orderIndexesEnsured = true;
 }

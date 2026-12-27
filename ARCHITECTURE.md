@@ -190,6 +190,11 @@ pixelmart-server/
 - `_id`, `orderId` (ObjectId ref `orders`), `provider` (`stripe`), `stripeSessionId`, `stripePaymentIntentId?`, `amount`, `currency`, `status` (`pending` | `succeeded` | `failed`), `lastProcessedEventId?`, `createdAt`, `updatedAt`
 - Indexes: `{ orderId: 1 }`, `{ stripeSessionId: 1 }` unique, `{ stripePaymentIntentId: 1 }`.
 
+### `carts`
+- `_id`, `buyerId` (Better Auth user ID string, unique), `items` (`[{ productId: ObjectId ref products, addedAt: Date }]`), `createdAt`, `updatedAt`
+- Indexes: `{ buyerId: 1 }` unique, `{ "items.productId": 1 }`.
+- One cart per buyer; a product can appear only once (quantity is always 1 for digital products).
+
 ### `reviews`
 - `_id`, `productId` (ObjectId ref `products`), `buyerId` (ObjectId ref `user`), `rating` (1–5), `comment`, `createdAt`, `updatedAt`
 - Indexes: `{ productId: 1, buyerId: 1 }` unique, `{ productId: 1, createdAt: -1 }`.
@@ -321,6 +326,15 @@ pixelmart-server/
 | `PATCH` | `/api/v1/admin/products/:id/approve` | Admin | Approve product -> `approved`. |
 | `PATCH` | `/api/v1/admin/products/:id/reject` | Admin | Reject product with reason -> `rejected`. |
 | `PATCH` | `/api/v1/admin/products/:id` | Admin | Moderate published product. |
+
+### Shopping cart & checkout
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/cart` | Buyer | Get cart with current product information. |
+| `POST` | `/api/v1/cart/items` | Buyer | Add an approved product (`productId`) from an active seller; unique per cart. |
+| `DELETE` | `/api/v1/cart/items/:productId` | Buyer | Remove an item from cart. |
+| `DELETE` | `/api/v1/cart` | Buyer | Clear cart. |
+| `POST` | `/api/v1/checkout` | Buyer | Revalidate cart/prices, create pending order + orderItems with 10% fee snapshots (no Stripe/payment records; cart retained). |
 
 ### Checkout, orders & payments
 | Method | Path | Access | Purpose |
