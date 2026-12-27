@@ -63,6 +63,11 @@ export async function ensureProductIndexes(): Promise<void> {
   await collection.createIndex({ sellerId: 1, createdAt: -1 });
   await collection.createIndex({ status: 1, createdAt: -1 });
   await collection.createIndex({ categoryId: 1, status: 1 });
+  await collection.createIndex({ status: 1, price: 1, createdAt: -1, _id: -1 });
+  await collection.createIndex(
+    { title: "text", description: "text", tags: "text" },
+    { name: "product_search_text" },
+  );
 
   productIndexesEnsured = true;
 }

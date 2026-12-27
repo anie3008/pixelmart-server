@@ -65,3 +65,31 @@ export interface ProductResponse {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface PublicProductCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface PublicProductSeller {
+  storeName: string;
+}
+
+export interface PublicProductResponse {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  price: number;
+  discountPrice?: number;
+  currency: "BDT";
+  category: PublicProductCategory | null;
+  tags: string[];
+  thumbnail: ProductImageResponse;
+  previewImages: ProductImageResponse[];
+  files: ProductFileResponse[];
+  seller: PublicProductSeller | null;
+  createdAt: Date;
+  updatedAt: Date;
+}

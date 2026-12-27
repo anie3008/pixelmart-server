@@ -9,12 +9,15 @@ import {
   deleteMyProduct,
   getMyProductById,
   getProductByIdAdmin,
+  getPublicProductBySlug,
   listMyProducts,
   listProductsAdmin,
+  listPublicProducts,
   rejectProductAdmin,
   updateMyProduct,
 } from "./products.controller.ts";
 
+export const publicProductsRouter = Router();
 export const sellerProductsRouter = Router();
 export const adminProductsRouter = Router();
 
@@ -82,3 +85,6 @@ adminProductsRouter.patch(
   requireRole("admin"),
   asyncHandler(rejectProductAdmin),
 );
+
+publicProductsRouter.get("/", asyncHandler(listPublicProducts));
+publicProductsRouter.get("/:slug", asyncHandler(getPublicProductBySlug));

@@ -9,6 +9,7 @@ import {
 } from "../modules/categories/categories.routes.ts";
 import {
   adminProductsRouter,
+  publicProductsRouter,
   sellerProductsRouter,
 } from "../modules/products/products.routes.ts";
 
@@ -24,6 +25,7 @@ apiV1Router.use("/seller-applications", sellerApplicationsRouter);
 apiV1Router.use("/admin/seller-applications", adminSellerApplicationsRouter);
 apiV1Router.use("/categories", categoriesRouter);
 apiV1Router.use("/admin/categories", adminCategoriesRouter);
+apiV1Router.use("/products", publicProductsRouter);
 apiV1Router.use("/seller/products", sellerProductsRouter);
 apiV1Router.use("/admin/products", adminProductsRouter);
 
