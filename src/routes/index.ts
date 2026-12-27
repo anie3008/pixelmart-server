@@ -3,6 +3,10 @@ import {
   adminSellerApplicationsRouter,
   sellerApplicationsRouter,
 } from "../modules/sellers/sellers.routes.ts";
+import {
+  adminCategoriesRouter,
+  categoriesRouter,
+} from "../modules/categories/categories.routes.ts";
 
 export const routes = Router();
 export const apiV1Router = Router();
@@ -14,5 +18,7 @@ routes.get("/", (_req: Request, res: Response) => {
 
 apiV1Router.use("/seller-applications", sellerApplicationsRouter);
 apiV1Router.use("/admin/seller-applications", adminSellerApplicationsRouter);
+apiV1Router.use("/categories", categoriesRouter);
+apiV1Router.use("/admin/categories", adminCategoriesRouter);
 
 routes.use("/api/v1", apiV1Router);
