@@ -1,4 +1,8 @@
 import { Router, type Request, type Response } from "express";
+import {
+  adminSellerApplicationsRouter,
+  sellerApplicationsRouter,
+} from "../modules/sellers/sellers.routes.ts";
 
 export const routes = Router();
 export const apiV1Router = Router();
@@ -8,6 +12,7 @@ routes.get("/", (_req: Request, res: Response) => {
   res.send("Welcome to the Pixelmart");
 });
 
-// Feature routes will be mounted on apiV1Router as modules are implemented.
-// Example: apiV1Router.use("/products", productRoutes);
+apiV1Router.use("/seller-applications", sellerApplicationsRouter);
+apiV1Router.use("/admin/seller-applications", adminSellerApplicationsRouter);
+
 routes.use("/api/v1", apiV1Router);
