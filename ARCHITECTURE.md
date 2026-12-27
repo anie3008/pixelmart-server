@@ -187,8 +187,15 @@ pixelmart-server/
 - Indexes: `{ orderId: 1 }`, `{ productId: 1 }`, `{ sellerId: 1 }`.
 
 ### `payments`
-- `_id`, `orderId` (ObjectId ref `orders`), `provider` (`stripe`), `stripeSessionId`, `stripePaymentIntentId?`, `amount`, `currency`, `status` (`pending` | `succeeded` | `failed`), `lastProcessedEventId?`, `createdAt`, `updatedAt`
-- Indexes: `{ orderId: 1 }`, `{ stripeSessionId: 1 }` unique, `{ stripePaymentIntentId: 1 }`.
+- `_id`, `orderId` (ObjectId ref `orders`), `buyerId` (Better Auth user ID string), `provider` (`stripe`), `stripeSessionId`, `stripePaymentIntentId?`, `amount`, `currency`, `status` (`pending` | `succeeded` | `failed`), `lastProcessedEventId?`, `createdAt`, `updatedAt`
+- Indexes: `{ stripeSessionId: 1 }` unique, `{ orderId: 1 }`, `{ buyerId: 1, createdAt: -1 }`, `{ stripePaymentIntentId: 1 }`.
+
+### Stripe Test Mode integration
+- `src/config/stripe.ts` creates the reusable Stripe client from `STRIPE_SECRET_KEY`; `STRIPE_PUBLISHABLE_KEY` is not exposed by the backend.
+- `POST /api/v1/checkout/session` verifies Better Auth session + buyer role + order ownership, reads orderItems and price snapshots from MongoDB, and creates/reuses a Stripe Checkout Session. Line items use `priceSnapshot` only (BDT minor units); platform fee/earnings snapshots remain unchanged.
+- `POST /api/v1/payments/webhook` receives the raw body (`express.raw` before `express.json()`) and verifies `stripe-signature` with `STRIPE_WEBHOOK_SECRET`.
+- Webhook events (`checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`) are processed idempotently with atomic payment status transitions; MongoDB transactions are used when supported with a non-transactional fallback.
+- Only confirmed successful payment updates payment to `succeeded` / order to `paid` and removes the purchased `productId`s from the buyer's cart; unrelated cart items remain untouched.
 
 ### `carts`
 - `_id`, `buyerId` (Better Auth user ID string, unique), `items` (`[{ productId: ObjectId ref products, addedAt: Date }]`), `createdAt`, `updatedAt`
@@ -339,12 +346,13 @@ pixelmart-server/
 ### Checkout, orders & payments
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/api/v1/checkout/session` | Buyer | Validate cart/prices, create pending order/items/payment, return Stripe Checkout URL. |
+| `POST` | `/api/v1/checkout` | Buyer | Revalidate cart/prices, create pending order + orderItems with 10% fee snapshots (no Stripe/payment records; cart retained). |
+| `POST` | `/api/v1/checkout/session` | Buyer | Create Stripe Checkout Session for an existing pending/failed order (`orderId`). Verifies ownership, fetches orderItems from DB, uses server-side snapshots only, creates pending payment record, returns Stripe Checkout URL. |
 | `GET` | `/api/v1/orders/me` | Buyer | Purchase history. |
 | `GET` | `/api/v1/orders/:id` | Buyer (owner) | Order detail. |
 | `GET` | `/api/v1/seller/orders` | Seller | Orders containing seller's products (includes per-item gross, 10% fee, earnings). |
 | `GET` | `/api/v1/admin/orders` | Admin | All orders. |
-| `POST` | `/api/v1/payments/stripe/webhook` | Stripe signature | Verify webhook signature, update payment/order idempotently. No session auth. |
+| `POST` | `/api/v1/payments/webhook` | Stripe signature | Verify Stripe webhook signature (raw body + `STRIPE_WEBHOOK_SECRET`) and update payment/order idempotently. No session auth. |
 | `GET` | `/api/v1/payments/session/:sessionId` | Buyer (owner) | Payment status lookup for success/cancel page. |
 
 ### Downloads & reviews

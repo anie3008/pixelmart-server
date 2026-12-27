@@ -5,12 +5,14 @@ import type { CategoryDocument } from "../modules/categories/categories.types.ts
 import type { ProductDocument } from "../modules/products/products.types.ts";
 import type { CartDocument } from "../modules/cart/cart.types.ts";
 import type { OrderDocument, OrderItemDocument } from "../modules/orders/orders.types.ts";
+import type { PaymentDocument } from "../modules/payments/payments.types.ts";
 
 let sellerApplicationIndexesEnsured = false;
 let categoryIndexesEnsured = false;
 let productIndexesEnsured = false;
 let cartIndexesEnsured = false;
 let orderIndexesEnsured = false;
+let paymentIndexesEnsured = false;
 
 export function sellerApplicationsCollection(): Collection<SellerApplicationDocument> {
   return getDb().collection<SellerApplicationDocument>("sellerApplications");
@@ -34,6 +36,10 @@ export function ordersCollection(): Collection<OrderDocument> {
 
 export function orderItemsCollection(): Collection<OrderItemDocument> {
   return getDb().collection<OrderItemDocument>("orderItems");
+}
+
+export function paymentsCollection(): Collection<PaymentDocument> {
+  return getDb().collection<PaymentDocument>("payments");
 }
 
 export async function ensureSellerApplicationIndexes(): Promise<void> {
@@ -117,4 +123,18 @@ export async function ensureOrderIndexes(): Promise<void> {
   await orderItems.createIndex({ sellerId: 1, createdAt: -1 });
 
   orderIndexesEnsured = true;
+}
+
+export async function ensurePaymentIndexes(): Promise<void> {
+  if (paymentIndexesEnsured) {
+    return;
+  }
+
+  const payments = paymentsCollection();
+  await payments.createIndex({ stripeSessionId: 1 }, { unique: true });
+  await payments.createIndex({ orderId: 1 });
+  await payments.createIndex({ buyerId: 1, createdAt: -1 });
+  await payments.createIndex({ stripePaymentIntentId: 1 });
+
+  paymentIndexesEnsured = true;
 }
