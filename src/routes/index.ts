@@ -7,6 +7,10 @@ import {
   adminCategoriesRouter,
   categoriesRouter,
 } from "../modules/categories/categories.routes.ts";
+import {
+  adminProductsRouter,
+  sellerProductsRouter,
+} from "../modules/products/products.routes.ts";
 
 export const routes = Router();
 export const apiV1Router = Router();
@@ -20,5 +24,7 @@ apiV1Router.use("/seller-applications", sellerApplicationsRouter);
 apiV1Router.use("/admin/seller-applications", adminSellerApplicationsRouter);
 apiV1Router.use("/categories", categoriesRouter);
 apiV1Router.use("/admin/categories", adminCategoriesRouter);
+apiV1Router.use("/seller/products", sellerProductsRouter);
+apiV1Router.use("/admin/products", adminProductsRouter);
 
 routes.use("/api/v1", apiV1Router);

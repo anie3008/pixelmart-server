@@ -2,9 +2,11 @@ import type { Collection } from "mongodb";
 import { getDb } from "./mongo.ts";
 import type { SellerApplicationDocument } from "../modules/sellers/sellers.types.ts";
 import type { CategoryDocument } from "../modules/categories/categories.types.ts";
+import type { ProductDocument } from "../modules/products/products.types.ts";
 
 let sellerApplicationIndexesEnsured = false;
 let categoryIndexesEnsured = false;
+let productIndexesEnsured = false;
 
 export function sellerApplicationsCollection(): Collection<SellerApplicationDocument> {
   return getDb().collection<SellerApplicationDocument>("sellerApplications");
@@ -12,6 +14,10 @@ export function sellerApplicationsCollection(): Collection<SellerApplicationDocu
 
 export function categoriesCollection(): Collection<CategoryDocument> {
   return getDb().collection<CategoryDocument>("categories");
+}
+
+export function productsCollection(): Collection<ProductDocument> {
+  return getDb().collection<ProductDocument>("products");
 }
 
 export async function ensureSellerApplicationIndexes(): Promise<void> {
@@ -45,4 +51,18 @@ export async function ensureCategoryIndexes(): Promise<void> {
 
   await categoriesCollection().createIndex({ slug: 1 }, { unique: true });
   categoryIndexesEnsured = true;
+}
+
+export async function ensureProductIndexes(): Promise<void> {
+  if (productIndexesEnsured) {
+    return;
+  }
+
+  const collection = productsCollection();
+  await collection.createIndex({ slug: 1 }, { unique: true });
+  await collection.createIndex({ sellerId: 1, createdAt: -1 });
+  await collection.createIndex({ status: 1, createdAt: -1 });
+  await collection.createIndex({ categoryId: 1, status: 1 });
+
+  productIndexesEnsured = true;
 }

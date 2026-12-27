@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import multer from "multer";
 import { HttpError } from "../lib/httpError.ts";
 
 interface MongoDuplicateKeyError {
@@ -19,6 +20,20 @@ export function errorHandler(
         message: err.message,
         ...(err.details !== undefined ? { details: err.details } : {}),
       },
+    });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Uploaded file is too large."
+        : err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Too many files uploaded or unexpected file field."
+          : err.message;
+    res.status(400).json({
+      success: false,
+      error: { message },
     });
     return;
   }
