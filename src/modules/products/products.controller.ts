@@ -6,6 +6,7 @@ import {
   categoriesCollection,
   ensureCategoryIndexes,
   ensureProductIndexes,
+  ensureReviewIndexes,
   productsCollection,
 } from "../../db/collections.ts";
 import { HttpError } from "../../lib/httpError.ts";
@@ -217,7 +218,29 @@ function buildPublicProductPipeline(match: Document, sort: Record<string, 1 | -1
         categoryDoc: { $first: "$categoryArr" },
       },
     },
-    { $project: { sellerUser: 0, sellerAppArr: 0, categoryArr: 0 } },
+    {
+      $lookup: {
+        from: "reviews",
+        let: { productId: "$_id" },
+        pipeline: [
+          { $match: { $expr: { $eq: ["$productId", "$$productId"] } } },
+          {
+            $group: {
+              _id: null,
+              averageRating: { $avg: "$rating" },
+              reviewCount: { $sum: 1 },
+            },
+          },
+        ],
+        as: "reviewStatsArr",
+      },
+    },
+    {
+      $addFields: {
+        reviewStats: { $first: "$reviewStatsArr" },
+      },
+    },
+    { $project: { sellerUser: 0, sellerAppArr: 0, categoryArr: 0, reviewStatsArr: 0 } },
     { $sort: sort },
   ];
 }
@@ -365,6 +388,7 @@ function toResponse(product: ProductDocument): ProductResponse {
 type PublicProductAggregateResult = ProductDocument & {
   categoryDoc?: { _id: ObjectId; name: string; slug: string } | null;
   sellerApp?: { storeName: string } | null;
+  reviewStats?: { averageRating?: number; reviewCount?: number } | null;
 };
 
 function toPublicProductResponse(product: PublicProductAggregateResult): PublicProductResponse {
@@ -379,6 +403,10 @@ function toPublicProductResponse(product: PublicProductAggregateResult): PublicP
   const seller: PublicProductSeller | null = product.sellerApp?.storeName
     ? { storeName: product.sellerApp.storeName }
     : null;
+  const reviewCount = product.reviewStats?.reviewCount ?? 0;
+  const averageRating = reviewCount > 0
+    ? Math.round((product.reviewStats?.averageRating ?? 0) * 10) / 10
+    : 0;
 
   return {
     id: product._id.toString(),
@@ -404,6 +432,8 @@ function toPublicProductResponse(product: PublicProductAggregateResult): PublicP
       mimeType: file.mimeType,
     })),
     seller,
+    averageRating,
+    reviewCount,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };
@@ -417,6 +447,7 @@ function isDuplicateSlugError(error: unknown): boolean {
 async function ensureIndexes(): Promise<void> {
   await ensureCategoryIndexes();
   await ensureProductIndexes();
+  await ensureReviewIndexes();
 }
 
 async function ensureCategoryExists(categoryId: ObjectId): Promise<void> {

@@ -16,6 +16,8 @@ import { cartRouter } from "../modules/cart/cart.routes.ts";
 import { checkoutRouter } from "../modules/orders/orders.routes.ts";
 import { ordersRouter } from "../modules/orders/orders.purchases.routes.ts";
 import { downloadsRouter } from "../modules/orders/downloads.routes.ts";
+import { productReviewsRouter } from "../modules/reviews/reviews.routes.ts";
+import { homeRouter } from "../modules/home/home.routes.ts";
 
 export const routes = Router();
 export const apiV1Router = Router();
@@ -25,10 +27,12 @@ routes.get("/", (_req: Request, res: Response) => {
   res.send("Welcome to the Pixelmart");
 });
 
+apiV1Router.use("/home", homeRouter);
 apiV1Router.use("/seller-applications", sellerApplicationsRouter);
 apiV1Router.use("/admin/seller-applications", adminSellerApplicationsRouter);
 apiV1Router.use("/categories", categoriesRouter);
 apiV1Router.use("/admin/categories", adminCategoriesRouter);
+apiV1Router.use("/products", productReviewsRouter);
 apiV1Router.use("/products", publicProductsRouter);
 apiV1Router.use("/seller/products", sellerProductsRouter);
 apiV1Router.use("/admin/products", adminProductsRouter);

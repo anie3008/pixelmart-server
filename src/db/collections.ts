@@ -6,6 +6,7 @@ import type { ProductDocument } from "../modules/products/products.types.ts";
 import type { CartDocument } from "../modules/cart/cart.types.ts";
 import type { OrderDocument, OrderItemDocument } from "../modules/orders/orders.types.ts";
 import type { PaymentDocument } from "../modules/payments/payments.types.ts";
+import type { ReviewDocument } from "../modules/reviews/reviews.types.ts";
 
 let sellerApplicationIndexesEnsured = false;
 let categoryIndexesEnsured = false;
@@ -13,6 +14,7 @@ let productIndexesEnsured = false;
 let cartIndexesEnsured = false;
 let orderIndexesEnsured = false;
 let paymentIndexesEnsured = false;
+let reviewIndexesEnsured = false;
 
 export function sellerApplicationsCollection(): Collection<SellerApplicationDocument> {
   return getDb().collection<SellerApplicationDocument>("sellerApplications");
@@ -40,6 +42,10 @@ export function orderItemsCollection(): Collection<OrderItemDocument> {
 
 export function paymentsCollection(): Collection<PaymentDocument> {
   return getDb().collection<PaymentDocument>("payments");
+}
+
+export function reviewsCollection(): Collection<ReviewDocument> {
+  return getDb().collection<ReviewDocument>("reviews");
 }
 
 export async function ensureSellerApplicationIndexes(): Promise<void> {
@@ -137,4 +143,16 @@ export async function ensurePaymentIndexes(): Promise<void> {
   await payments.createIndex({ stripePaymentIntentId: 1 });
 
   paymentIndexesEnsured = true;
+}
+
+export async function ensureReviewIndexes(): Promise<void> {
+  if (reviewIndexesEnsured) {
+    return;
+  }
+
+  const reviews = reviewsCollection();
+  await reviews.createIndex({ productId: 1, buyerId: 1 }, { unique: true });
+  await reviews.createIndex({ productId: 1, createdAt: -1 });
+
+  reviewIndexesEnsured = true;
 }

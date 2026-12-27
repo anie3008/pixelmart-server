@@ -90,6 +90,8 @@ export interface PublicProductResponse {
   previewImages: ProductImageResponse[];
   files: ProductFileResponse[];
   seller: PublicProductSeller | null;
+  averageRating: number;
+  reviewCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
