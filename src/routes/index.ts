@@ -14,6 +14,8 @@ import {
 } from "../modules/products/products.routes.ts";
 import { cartRouter } from "../modules/cart/cart.routes.ts";
 import { checkoutRouter } from "../modules/orders/orders.routes.ts";
+import { ordersRouter } from "../modules/orders/orders.purchases.routes.ts";
+import { downloadsRouter } from "../modules/orders/downloads.routes.ts";
 
 export const routes = Router();
 export const apiV1Router = Router();
@@ -32,5 +34,7 @@ apiV1Router.use("/seller/products", sellerProductsRouter);
 apiV1Router.use("/admin/products", adminProductsRouter);
 apiV1Router.use("/cart", cartRouter);
 apiV1Router.use("/checkout", checkoutRouter);
+apiV1Router.use("/orders", ordersRouter);
+apiV1Router.use("/downloads", downloadsRouter);
 
 routes.use("/api/v1", apiV1Router);
