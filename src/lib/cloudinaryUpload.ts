@@ -89,8 +89,9 @@ export async function deleteCloudinaryImage(publicId: string): Promise<void> {
       resource_type: "image",
       type: "upload",
     });
-  } catch {
+  } catch (error) {
     // Best-effort cleanup; do not block the main request on cleanup failures.
+    console.error("Failed to delete Cloudinary image asset.", error);
   }
 }
 
@@ -100,8 +101,9 @@ export async function deleteCloudinaryFile(publicId: string): Promise<void> {
       resource_type: "raw",
       type: "authenticated",
     });
-  } catch {
+  } catch (error) {
     // Best-effort cleanup; do not block the main request on cleanup failures.
+    console.error("Failed to delete Cloudinary file asset.", error);
   }
 }
 

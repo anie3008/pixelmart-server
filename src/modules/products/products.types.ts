@@ -15,6 +15,17 @@ export interface ProductFileAsset {
   mimeType: string;
 }
 
+export interface ProductImageResponse {
+  url: string;
+  name: string;
+}
+
+export interface ProductFileResponse {
+  originalName: string;
+  size: number;
+  mimeType: string;
+}
+
 export interface ProductDocument {
   _id: ObjectId;
   sellerId: string;
@@ -46,9 +57,9 @@ export interface ProductResponse {
   price: number;
   discountPrice?: number;
   currency: "BDT";
-  thumbnail: ProductImageAsset;
-  previewImages: ProductImageAsset[];
-  files: ProductFileAsset[];
+  thumbnail: ProductImageResponse;
+  previewImages: ProductImageResponse[];
+  files: ProductFileResponse[];
   status: ProductStatus;
   rejectionReason?: string;
   createdAt: Date;

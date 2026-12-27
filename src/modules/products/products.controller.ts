@@ -147,10 +147,15 @@ function toResponse(product: ProductDocument): ProductResponse {
     price: product.price,
     discountPrice: product.discountPrice,
     currency: product.currency,
-    thumbnail: product.thumbnail,
-    previewImages: product.previewImages,
+    thumbnail: {
+      url: product.thumbnail.url,
+      name: product.thumbnail.name,
+    },
+    previewImages: product.previewImages.map((image) => ({
+      url: image.url,
+      name: image.name,
+    })),
     files: product.files.map((file) => ({
-      key: file.key,
       originalName: file.originalName,
       size: file.size,
       mimeType: file.mimeType,
