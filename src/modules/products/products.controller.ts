@@ -164,16 +164,38 @@ function parseFileTypeQuery(value: unknown): { extensions: string[]; mimeTypes: 
   return match;
 }
 
-function buildPublicProductPipeline(match: Document, sort: Record<string, 1 | -1>): Document[] {
+export function buildPublicProductPipeline(
+  match: Document,
+  sort: Record<string, 1 | -1>,
+  postLookupMatch?: Document,
+): Document[] {
   return [
     { $match: match },
     {
       $lookup: {
         from: "user",
-        localField: "sellerId",
-        foreignField: "id",
+        let: { sellerId: "$sellerId" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $eq: [
+                  "$_id",
+                  {
+                    $convert: {
+                      input: "$$sellerId",
+                      to: "objectId",
+                      onError: null,
+                      onNull: null,
+                    },
+                  },
+                ],
+              },
+            },
+          },
+          { $project: { _id: 1, status: 1 } },
+        ],
         as: "sellerUser",
-        pipeline: [{ $project: { _id: 0, id: 1, status: 1 } }],
       },
     },
     { $unwind: "$sellerUser" },
@@ -204,6 +226,7 @@ function buildPublicProductPipeline(match: Document, sort: Record<string, 1 | -1
         sellerApp: { $first: "$sellerAppArr" },
       },
     },
+    ...(postLookupMatch ? [{ $match: postLookupMatch }] : []),
     {
       $lookup: {
         from: "categories",
@@ -385,13 +408,13 @@ function toResponse(product: ProductDocument): ProductResponse {
   };
 }
 
-type PublicProductAggregateResult = ProductDocument & {
+export type PublicProductAggregateResult = ProductDocument & {
   categoryDoc?: { _id: ObjectId; name: string; slug: string } | null;
   sellerApp?: { storeName: string } | null;
   reviewStats?: { averageRating?: number; reviewCount?: number } | null;
 };
 
-function toPublicProductResponse(product: PublicProductAggregateResult): PublicProductResponse {
+export function toPublicProductResponse(product: PublicProductAggregateResult): PublicProductResponse {
   const category: PublicProductCategory | null = product.categoryDoc
     ? {
         id: product.categoryDoc._id.toString(),
@@ -997,13 +1020,17 @@ export async function listPublicProducts(req: Request, res: Response): Promise<v
     }
   }
 
+  let postLookupMatch: Document | undefined;
   if (search) {
     const regex = new RegExp(escapeRegex(search), "i");
-    match.$or = [
-      { title: { $regex: regex } },
-      { description: { $regex: regex } },
-      { tags: { $elemMatch: { $regex: regex } } },
-    ];
+    postLookupMatch = {
+      $or: [
+        { title: { $regex: regex } },
+        { description: { $regex: regex } },
+        { tags: { $elemMatch: { $regex: regex } } },
+        { "sellerApp.storeName": { $regex: regex } },
+      ],
+    };
   }
 
   if (fileType) {
@@ -1023,7 +1050,7 @@ export async function listPublicProducts(req: Request, res: Response): Promise<v
 
   const sort = PUBLIC_SORT_OPTIONS[sortKey];
   const skip = (page - 1) * limit;
-  const pipeline = buildPublicProductPipeline(match, sort);
+  const pipeline = buildPublicProductPipeline(match, sort, postLookupMatch);
 
   const [result] = await productsCollection()
     .aggregate<{ items: PublicProductAggregateResult[]; totalCount: Array<{ count: number }> }>([
