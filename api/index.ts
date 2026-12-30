@@ -1,4 +1,4 @@
-﻿import { connectDatabase } from "../src/db/mongo.ts";
+import { connectDatabase } from "../src/db/mongo.ts";
 
 type AppModule = typeof import("../src/app.ts");
 
