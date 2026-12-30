@@ -1,7 +1,7 @@
-import type { auth } from "../config/auth.ts";
+import type { Auth } from "../config/auth.ts";
 
 export type AuthSession = NonNullable<
-  Awaited<ReturnType<typeof auth.api.getSession>>
+  Awaited<ReturnType<Auth["api"]["getSession"]>>
 >;
 
 export type AuthUser = AuthSession["user"];

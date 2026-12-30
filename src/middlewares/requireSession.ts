@@ -1,9 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { auth } from "../config/auth.ts";
+import { getAuth } from "../config/auth.ts";
 import type { AuthSession } from "../types/auth.ts";
 
-type SessionResult = Awaited<ReturnType<typeof auth.api.getSession>>;
+type SessionResult = Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["getSession"]>>;
 
 export async function requireSession(
   req: Request,
@@ -11,7 +11,7 @@ export async function requireSession(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const sessionResult: SessionResult = await auth.api.getSession({
+    const sessionResult: SessionResult = await getAuth().api.getSession({
       headers: fromNodeHeaders(req.headers),
     });
 
