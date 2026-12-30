@@ -44,4 +44,4 @@ function aiRateLimit(req: Request, res: Response, next: NextFunction): void {
 
 export const aiRouter = Router();
 
-aiRouter.post("/", aiRateLimit, asyncHandler(getAiRecommendations));
+aiRouter.post("/recommendations", aiRateLimit, asyncHandler(getAiRecommendations));
