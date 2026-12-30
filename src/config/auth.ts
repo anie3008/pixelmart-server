@@ -6,7 +6,7 @@ import { getDb, getMongoClient } from "../db/mongo.ts";
 export const auth = betterAuth({
   secret: env.betterAuthSecret,
   baseURL: env.betterAuthUrl,
-  trustedOrigins: ["http://localhost:3000"],
+  trustedOrigins: env.clientUrls,
   database: mongodbAdapter(getDb(), { client: getMongoClient() }),
   emailAndPassword: {
     enabled: true,

@@ -7,6 +7,7 @@ import {
   sellerApplicationsCollection,
 } from "../../db/collections.ts";
 import { HttpError } from "../../lib/httpError.ts";
+import { toUserObjectId } from "../../lib/userObjectId.ts";
 import type {
   SellerApplicationDocument,
   SellerApplicationResponse,
@@ -284,16 +285,21 @@ export async function approveSellerApplication(
     );
   }
 
-  const userResult = await getDb().collection("user").updateOne(
-    { id: application.userId, role: "buyer" },
-    { $set: { role: "seller" } },
-  );
+  const userObjectId = toUserObjectId(application.userId);
+  const userResult = userObjectId
+    ? await getDb().collection("user").updateOne(
+        { _id: userObjectId, role: "buyer" },
+        { $set: { role: "seller" } },
+      )
+    : { matchedCount: 0 };
 
   if (userResult.matchedCount === 0) {
     // The application is already approved; report clearly if the user record is missing/unexpected.
-    const existingUser = await getDb()
-      .collection("user")
-      .findOne({ id: application.userId }, { projection: { _id: 1, role: 1 } });
+    const existingUser = userObjectId
+      ? await getDb()
+          .collection("user")
+          .findOne({ _id: userObjectId }, { projection: { _id: 1, role: 1 } })
+      : null;
     if (!existingUser) {
       throw new HttpError(
         404,

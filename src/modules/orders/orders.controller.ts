@@ -12,6 +12,7 @@ import {
   productsCollection,
 } from "../../db/collections.ts";
 import { HttpError } from "../../lib/httpError.ts";
+import { toUserObjectId } from "../../lib/userObjectId.ts";
 import type {
   OrderDocument,
   OrderItemDocument,
@@ -100,13 +101,19 @@ export async function createCheckoutOrder(req: Request, res: Response): Promise<
     }
   }
 
-  // Verify sellers are active.
-  const sellerIds = [...new Set(products.map((product) => product.sellerId))];
-  const sellers = await getDb()
-    .collection("user")
-    .find({ id: { $in: sellerIds } }, { projection: { _id: 0, id: 1, status: 1 } })
-    .toArray();
-  const sellerStatusById = new Map(sellers.map((seller) => [String(seller.id), String(seller.status ?? "")]));
+  // Verify sellers are active using user._id (ObjectId) matched to string sellerId.
+  const sellerObjectIds = [...new Set(products.map((product) => product.sellerId))]
+    .map(toUserObjectId)
+    .filter((id): id is ObjectId => id !== null);
+  const sellers = sellerObjectIds.length > 0
+    ? await getDb()
+        .collection("user")
+        .find({ _id: { $in: sellerObjectIds } }, { projection: { _id: 1, status: 1 } })
+        .toArray()
+    : [];
+  const sellerStatusById = new Map(
+    sellers.map((seller) => [String(seller._id), String(seller.status ?? "")]),
+  );
 
   for (const product of products) {
     const status = sellerStatusById.get(product.sellerId);

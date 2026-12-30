@@ -18,6 +18,7 @@ import { ordersRouter } from "../modules/orders/orders.purchases.routes.ts";
 import { downloadsRouter } from "../modules/orders/downloads.routes.ts";
 import { productReviewsRouter } from "../modules/reviews/reviews.routes.ts";
 import { homeRouter } from "../modules/home/home.routes.ts";
+import { aiRouter } from "../modules/ai/ai.routes.ts";
 
 export const routes = Router();
 export const apiV1Router = Router();
@@ -28,6 +29,7 @@ routes.get("/", (_req: Request, res: Response) => {
 });
 
 apiV1Router.use("/home", homeRouter);
+apiV1Router.use("/ai", aiRouter);
 apiV1Router.use("/seller-applications", sellerApplicationsRouter);
 apiV1Router.use("/admin/seller-applications", adminSellerApplicationsRouter);
 apiV1Router.use("/categories", categoriesRouter);

@@ -4,10 +4,15 @@ import { env } from "../config/env.ts";
 
 let client: MongoClient | null = null;
 let db: Db | null = null;
+let connectPromise: Promise<Db> | null = null;
 
 export async function connectDatabase(): Promise<Db> {
   if (db) {
     return db;
+  }
+
+  if (connectPromise) {
+    return connectPromise;
   }
 
   if (!env.mongodbUri) {
@@ -20,14 +25,27 @@ export async function connectDatabase(): Promise<Db> {
     );
   }
 
-  client = new MongoClient(env.mongodbUri);
-  await client.connect();
+  connectPromise = (async () => {
+    const nextClient = new MongoClient(env.mongodbUri);
+    await nextClient.connect();
 
-  db = client.db(env.mongodbDatabase);
-  await db.command({ ping: 1 });
+    const nextDb = nextClient.db(env.mongodbDatabase);
+    await nextDb.command({ ping: 1 });
 
-  console.log(`MongoDB connected successfully (database: ${env.mongodbDatabase})`);
-  return db;
+    client = nextClient;
+    db = nextDb;
+
+    console.log(`MongoDB connected successfully (database: ${env.mongodbDatabase})`);
+    return nextDb;
+  })().catch((error) => {
+    // Allow a retry on the next invocation after a failed cold-start connect.
+    connectPromise = null;
+    client = null;
+    db = null;
+    throw error;
+  });
+
+  return connectPromise;
 }
 
 export function getMongoClient(): MongoClient {

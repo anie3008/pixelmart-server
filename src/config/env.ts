@@ -8,6 +8,11 @@ function getRequiredEnv(name: string): string {
   return value;
 }
 
+const clientUrls = (process.env.CLIENT_URL || "http://localhost:3000")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || "development",
@@ -15,6 +20,7 @@ export const env = {
   mongodbDatabase: process.env.MONGODB_DATABASE || "",
   betterAuthSecret: process.env.BETTER_AUTH_SECRET || "",
   betterAuthUrl: process.env.BETTER_AUTH_URL || "",
+  clientUrls,
   googleClientId: process.env.GOOGLE_CLIENT_ID || "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
@@ -23,4 +29,6 @@ export const env = {
   stripeSecretKey: getRequiredEnv("STRIPE_SECRET_KEY"),
   stripePublishableKey: getRequiredEnv("STRIPE_PUBLISHABLE_KEY"),
   stripeWebhookSecret: getRequiredEnv("STRIPE_WEBHOOK_SECRET"),
+  openaiApiKey: process.env.OPENAI_API_KEY || "",
+  openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
 };

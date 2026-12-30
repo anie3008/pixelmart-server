@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import cors from "cors";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./config/auth.ts";
+import { env } from "./config/env.ts";
 import { routes } from "./routes/index.ts";
 import { errorHandler } from "./middlewares/errorHandler.ts";
 import { paymentsWebhookRouter } from "./modules/payments/payments.routes.ts";
@@ -10,7 +11,7 @@ export const app: Express = express();
 
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: env.clientUrls,
     credentials: true,
   })
 );

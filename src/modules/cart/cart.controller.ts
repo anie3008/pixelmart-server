@@ -11,6 +11,7 @@ import {
   productsCollection,
 } from "../../db/collections.ts";
 import { HttpError } from "../../lib/httpError.ts";
+import { toUserObjectId } from "../../lib/userObjectId.ts";
 import type { CartDocument, CartItemResponse, CartProductSummary, CartResponse } from "./cart.types.ts";
 
 type CartProductAggregate = {
@@ -26,7 +27,7 @@ type CartProductAggregate = {
   categoryId: ObjectId;
   categoryDoc?: { _id: ObjectId; name: string; slug: string } | null;
   sellerApp?: { storeName: string } | null;
-  sellerUser?: { id: string; status?: string } | null;
+  sellerUser?: { _id: ObjectId; status?: string } | null;
 };
 
 function parseObjectId(value: unknown, fieldName: string): ObjectId {
@@ -89,10 +90,28 @@ async function findCartProducts(productIds: ObjectId[]): Promise<Map<string, Car
     {
       $lookup: {
         from: "user",
-        localField: "sellerId",
-        foreignField: "id",
+        let: { sellerId: "$sellerId" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $eq: [
+                  "$_id",
+                  {
+                    $convert: {
+                      input: "$$sellerId",
+                      to: "objectId",
+                      onError: null,
+                      onNull: null,
+                    },
+                  },
+                ],
+              },
+            },
+          },
+          { $project: { _id: 1, status: 1 } },
+        ],
         as: "sellerUserArr",
-        pipeline: [{ $project: { _id: 0, id: 1, status: 1 } }],
       },
     },
     { $addFields: { sellerUser: { $first: "$sellerUserArr" } } },
@@ -198,10 +217,13 @@ export async function addCartItem(req: Request, res: Response): Promise<void> {
     throw new HttpError(400, "Only approved products can be added to cart.");
   }
 
-  const seller = await getDb().collection("user").findOne(
-    { id: product.sellerId },
-    { projection: { _id: 0, id: 1, status: 1 } },
-  );
+  const sellerObjectId = toUserObjectId(product.sellerId);
+  const seller = sellerObjectId
+    ? await getDb().collection("user").findOne(
+        { _id: sellerObjectId },
+        { projection: { _id: 1, status: 1 } },
+      )
+    : null;
   if (!seller || seller.status !== "active") {
     throw new HttpError(400, "This product is not available from an active seller.");
   }
